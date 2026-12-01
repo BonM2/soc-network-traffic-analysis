@@ -156,3 +156,6 @@
 | E04 | HTTP delivery và chuỗi beacon tới `5.252.153.241:80` | [http-payload-delivery-and-c2-beaconing.png](../screenshots/http-payload-delivery-and-c2-beaconing.png) |
 | E05 | Kết nối TLS C2 tới `45.125.66.32:2917` (SNI là IP trần) | [c2-tls-sni-45-125-66-32-port-2917.png](../screenshots/c2-tls-sni-45-125-66-32-port-2917.png) |
 | E06 | Kết nối TLS C2 tới `45.125.66.252:443` (Client Hello không SNI) | [c2-tls-handshake-45-125-66-252.png](../screenshots/c2-tls-handshake-45-125-66-252.png) |
+| E07 | Tra cứu VirusTotal IP `5[.]252[.]153[.]241` (`15/92` vendors) | [vt-lookup-5-252-153-241.png](../screenshots/vt-lookup-5-252-153-241.png) |
+| E08 | Tra cứu VirusTotal IP `45[.]125[.]66[.]32` (`5/92` vendors) | [vt-lookup-45-125-66-32.png](../screenshots/vt-lookup-45-125-66-32.png) |
+| E09 | Tra cứu VirusTotal IP `45[.]125[.]66[.]252` (`10/92` vendors) | [vt-lookup-45-125-66-252.png](../screenshots/vt-lookup-45-125-66-252.png) |
