@@ -4,16 +4,16 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| **Alert / Trigger** | `[Điền mô tả cảnh báo kích hoạt điều tra, vd: Nghi vấn tải payload và kết nối C2 từ trang giả mạo]` |
-| **Verdict** | `[True Positive / Benign True Positive / False Positive]` |
-| **Severity / Priority** | `[Critical / High / Medium / Low — lý do ngắn gọn 1 câu]` |
-| **Confidence** | `[High / Medium / Low]` |
-| **Affected Asset** | IP: `[...]` \| MAC: `[...]` \| Hostname: `[...]` \| User: `[...]` |
-| **Recommended Action** | `[Escalate to Tier 2 / IR — tóm tắt hành động ưu tiên]` |
+| **Alert / Trigger** | `Cảnh báo tải đoạn script nghi vấn qua HTTP và kết nối ra IP C2 bất thường từ máy trạm nội bộ` |
+| **Verdict** | `True Positive` |
+| **Severity / Priority** | `High` - Lý do: Đã xác nhận chuỗi tải dropper VBScript/PowerShell, cài công cụ RMM (TeamViewer) và duy trì nhiều kênh C2 từ một máy trạm; chưa nâng lên Critical vì trong PCAP chưa thấy có dấu hiệu lây lan ngang (Lateral Movement) sang Domain Controller (10.1.17.2) hay tác động diện rộng |
+| **Confidence** | `High` |
+| **Affected Asset** | IP: `10.1.17.215` \| MAC: `00:d0:b7:26:4a:74` \| Hostname: `DESKTOP-L8C5GSJ` \| User: `shutchenson` |
+| **Recommended Action** | Escalate lên SOC Tier 2 / IR để kiểm tra thực thi trên endpoint `DESKTOP-L8C5GSJ` và cô lập host nếu xác nhận xâm nhập |
 
 **Tóm tắt điều tra (3–4 câu):**
 
-[Viết trực diện theo chuẩn BLUF: Vào lúc `<thời gian UTC>`, máy trạm `<Hostname / IP>` (tài khoản `<Username>`) phát sinh truy vấn tới tên miền giả mạo `<domain defanged>`. Tiếp đó, máy tải chuỗi script qua HTTP và thiết lập kết nối C2 tới `<các IP defanged>` kèm hành vi cài đặt công cụ điều khiển từ xa. Kết quả đối chiếu Threat Intelligence xác nhận các hạ tầng liên quan bị gắn cờ độc hại. Đề xuất escalate lên SOC Tier 2 / IR để kiểm tra trạng thái thực thi trên endpoint và cân nhắc cô lập máy.]
+Vào lúc `2025-01-22 19:45:34 UTC`, máy trạm `10.1.17.215` (tài khoản có username: `shutchenson`, hostname: `DESKTOP-L8C5GSJ`) phát sinh truy vấn tới các tên miền giả mạo `google-authenticator[.]burleson-appliance[.]net` và `authenticatoor[.]org`. Tiếp đó, máy tải chuỗi script qua HTTP và thiết lập kết nối C2 tới `45[.]125[.]66[.]252`, `45[.]125[.]66[.]32`, và `5[.]252[.]153[.]241` kèm hành vi cài đặt công cụ điều khiển từ xa, cụ thể là TeamViewer. Kết quả đối chiếu Threat Intelligence xác nhận các hạ tầng liên quan bị gắn cờ độc hại. Đề xuất escalate lên SOC Tier 2 / IR để kiểm tra trạng thái thực thi trên endpoint và cân nhắc cô lập máy.
 
 ---
 
@@ -21,14 +21,14 @@
 
 | Thuộc tính | Giá trị |
 |---|---|
-| **File phân tích** | `[Tên file .pcap]` |
-| **SHA-256 (PCAP)** | `[Mã SHA-256]` |
-| **Nguồn dữ liệu** | `[URL / Nguồn bài tập — ghi chú chỉ dùng cho mục đích huấn luyện]` |
-| **Định dạng capture** | `[PCAP / PCAPNG]` |
-| **Tổng số frame** | `[Tổng số packet]` |
-| **Khung thời gian (UTC)** | `[YYYY-MM-DD HH:MM:SS UTC → YYYY-MM-DD HH:MM:SS UTC]` |
-| **Thời lượng capture** | `[Thời lượng]` |
-| **Công cụ phân tích** | `[Wireshark x.x.x]` |
+| **File phân tích** | `2025-01-22-traffic-analysis-exercise.pcap` |
+| **SHA-256 (PCAP)** | `e59db1c07c6fdefafa0abdbca03248c341cdc36c09c34753204d3162802a3586` |
+| **Nguồn dữ liệu** | `https://www.malware-traffic-analysis.net/2025/01/22/index.html` |
+| **Định dạng capture** | `PCAP` |
+| **Tổng số frame** | `39427` |
+| **Khung thời gian (UTC)** | `2025-01-22 19:44:56 UTC → 2025-01-22 20:38:18 UTC` |
+| **Thời lượng capture** | `00:53:22` |
+| **Công cụ phân tích** | `Wireshark 4.6.10` |
 
 ---
 
@@ -36,21 +36,27 @@
 
 | Trường thông tin | Giá trị quan sát được | Frame / Giao thức đối chiếu |
 |---|---|---|
-| **IP nội bộ** | `[...]` | `[...]` |
-| **MAC Address** | `[...]` | `[...]` |
-| **Hostname** | `[...]` | `[...]` |
-| **Tài khoản người dùng** | `[...]` | `[...]` |
-| **AD Domain / Realm** | `[...]` | `[...]` |
+| **IP nội bộ** | `10.1.17.215` | `250 / KRB5` |
+| **MAC Address** | `00:d0:b7:26:4a:74` | `250 / KRB5` |
+| **Hostname** | `DESKTOP-L8C5GSJ` | `250 / KRB5` |
+| **Tài khoản người dùng** | `shutchenson` | `250 / KRB5` |
+| **AD Domain / Realm** | `BLUEMOONTUESDAY` | `250 / KRB5` |
 
-**Ghi nhận:** [Mô tả ngắn gọn cách đối chiếu từ Ethernet II, IPv4, DHCP/NBNS và Kerberos `AS-REQ` để xác nhận định danh máy trạm. Xem [E01 — Asset Identification](../screenshots/asset-identification-kerberos.png).]
+**Ghi nhận:** Source MAC: `Intel_26:4a:74 (00:d0:b7:26:4a:74)`, địa chỉ IP là Src: 10.1.17.215. Cuối cùng, Kerberos `AS-REQ` giúp xác định hostname, tài khoản người dùng (username), và AD Domain thông qua `addresses`, `cname-string`, và `realm`. Xem [E01 — Asset Identification](../screenshots/asset-identification-kerberos.png).
 
 ---
 
 ## 4. Triage tổng quan (Macro Analysis)
 
-* **Protocol Hierarchy:** `[Ghi nhận tỷ lệ giao thức nổi bật hoặc giao thức/port bất thường]`
-* **Conversations & Top Talkers:** `[Liệt kê các cặp IP có lưu lượng bytes/packets cao nhất hoặc thời lượng kết nối kéo dài bất thường]`
-* **Điểm bất thường khoanh vùng được:** `[Giải thích ngắn gọn căn cứ để pivot từ thống kê tổng quan sang điều tra các domain/IP cụ thể]`
+* **Protocol Hierarchy:** Tổng dung lượng capture ghi nhận `39 427` frames (`~26.13 MB`), phân bố chính như sau:
+  - **Tầng vận chuyển / mạng:** **TCP** chiếm áp đảo `93.21%` (`36 749` frames), **UDP** chiếm `5.88%` (`2 318` frames), phần nhỏ còn lại là **ARP** (`0.86%`) và **ICMP** (`0.05%`).
+  - **Lưu lượng ứng dụng nổi bật:** **TLS** chiếm `14.02%` số gói (`5 529` frames) nhưng chiếm tới `61.61%` tổng dung lượng (`~16.10 MB`); **HTTP** chiếm `3.18%` số gói (`1 253` frames), đáng chú ý nhánh dữ liệu nhị phân (**Data**) chỉ gồm `21` frames nhưng chiếm tới `25.00%` tổng dung lượng (`~6.53 MB`).
+  - **Giao thức nền & nội bộ:** Ghi nhận **DNS** (`3.83%`, `1 512` frames), **QUIC** (`1.14%`) và các giao thức Active Directory nội bộ (`DCE/RPC`, `LDAP`, `SMB2`, `Kerberos`).
+* **Conversations & Top Talkers:**
+  - `10.1.17.215 ↔ 45[.]125[.]66[.]32` đứng đầu về số packet (`10,940`), dung lượng (`10MB`)
+  - `10.1.17.215 ↔ 5[.]252[.]153[.]241` đứng thứ hai về số packet (`9,076`), dung lượng (`7MB`), thời lượng dài nhất trong toàn bộ phiên capture (`3142.3s`)
+  - Các IP ngoài đáng chú ý khác như `82[.]221[.]136[.]26` và `45[.]125[.]66[.]252`.
+* **Điểm bất thường khoanh vùng được:** Dựa vào giao thức TCP, quan sát được IP `45[.]125[.]66[.]32` kết nối cổng lạ với số cổng là `2917`. IP `45[.]125[.]66[.]252` tự kết nối bằng giao thức `TLSv1.2` HTTPS, không gửi extension `server_name` (SNI), và sử dụng chứng chỉ tự ký (`Self-signed certificate`). IP `5[.]252[.]153[.]241` giao tiếp HTTP (port `80`) trực tiếp tới IP trần không qua tên miền, thời lượng kéo dài bất thường (`3 142.3s`) với mật độ packet cao.
 
 ---
 
