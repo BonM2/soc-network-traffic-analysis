@@ -66,37 +66,42 @@ Vào lúc `2025-01-22 19:45:34 UTC`, máy trạm `10.1.17.215` (tài khoản có
 
 | Thời gian (UTC) | Frame | Stream | Nguồn → Đích | Giao thức | Sự kiện quan sát được |
 |---|---|---|---|---|---|
-| `[HH:MM:SS]` | `[...]` | `[-]` | `[...]` → `[...]` | DNS | `[Truy vấn domain giả mạo ...]` |
-| `[HH:MM:SS]` | `[...]` | `[...]` | `[...]` → `[...]` | TLS / HTTPS | `[Client Hello tới domain giả mạo ...]` |
-| `[HH:MM:SS]` | `[...]` | `tcp.stream == 60` | `[...]` → `[...]` | HTTP | `[Tải payload giai đoạn 1 ...]` |
-| `[HH:MM:SS]` | `[...]` | `tcp.stream == 61` | `[...]` → `[...]` | HTTP | `[Tải script PowerShell / RMM & bắt đầu beacon ...]` |
-| `[HH:MM:SS]` | `[...]` | `[...]` | `[...]` → `[...]` | HTTP / RMM | `[Traffic DynGate / TeamViewer ...]` |
-| `[HH:MM:SS]` | `[...]` | `[...]` | `[...]` → `[...]` | TLSv1.2 | `[Kết nối tới C2 IP trần ...]` |
+| `19:45:34` | `2321` | `udp.stream == 45` | `10.1.17.215` → `10.1.17.2` | DNS | Truy vấn domain giả mạo `google-authenticator[.]burleson-appliance[.]net` |
+| `19:45:34` | `2342` | `tcp.stream == 49` | `10.1.17.215` → `104[.]21[.]64[.]1` | TLS / HTTPS | Client Hello tới `104[.]21[.]64[.]1:443` (`SNI = google-authenticator[.]burleson-appliance[.]net`) |
+| `19:45:35` | `2364` | `udp.stream == 47` | `10.1.17.215` → `10.1.17.2` | DNS | Truy vấn domain giả mạo `authenticatoor[.]org` |
+| `19:45:36` | `2381` | `tcp.stream == 50` | `10.1.17.215` → `82[.]221[.]136[.]26` | TLS / HTTPS | Client Hello tới `82[.]221[.]136[.]26:443` (`SNI = authenticatoor[.]org`) |
+| `19:45:56` | `5031` | `tcp.stream == 60` | `10.1.17.215` → `5[.]252[.]153[.]241` | HTTP | Tải payload giai đoạn 1 (`GET /api/file/get-file/264872`) |
+| `19:45:58` | `5063 / 5073` | `tcp.stream == 61` | `10.1.17.215` → `5[.]252[.]153[.]241` | HTTP | Tải script `29842.ps1` và bắt đầu beacon `GET /1517096937` |
+| `19:47:01` | `8002` | `tcp.stream == 61` | `10.1.17.215` → `5[.]252[.]153[.]241` | HTTP / RMM | Tải gói `TeamViewer` từ `5[.]252[.]153[.]241` |
+| `19:55:07` | `15982` | `tcp.stream == 163` | `10.1.17.215` → `185[.]188[.]32[.]26` | HTTP / RMM | Traffic `DynGate` tới `master16[.]teamviewer[.]com` |
+| `19:59:38` | `19292` | `tcp.stream == 162` | `10.1.17.215` → `5[.]252[.]153[.]241` | HTTP | Gửi báo cáo `?k=script:%20RunRH,%20status:%20OK,%20message:%20PS%20process%20started` |
+| `19:59:46` | `19305` | `tcp.stream == 262` | `10.1.17.215` → `45[.]125[.]66[.]32` | TLSv1.2 | Kết nối tới C2 IP trần qua cổng `2917` |
+| `20:00:14` | `23423` | `tcp.stream == 288` | `10.1.17.215` → `45[.]125[.]66[.]252` | TLSv1.2 | Kết nối tới C2 IP trần qua cổng `443` |
 
 ### 5.2. Giai đoạn 1 — Truy cập trang giả mạo (Initial Access / DNS & TLS)
 
-* **Display filter sử dụng:** `[Ví dụ: dns && ip.src == ...]`
+* **Display filter sử dụng:** `dns && ip.src == 10.1.17.215`
 * **Kết quả phân tích:**
-  * [Ghi nhận các truy vấn DNS tới tên miền giả mạo (nhớ defang), IP phân giải được, mã phản hồi và thời điểm.]
-  * [Ghi nhận kết nối TLS Client Hello (SNI) tương ứng nếu có.]
-* **Bằng chứng:** Xem [E02 — DNS queries tới tên miền giả mạo](../screenshots/dns-queries-fake-domains.png).
+  - Ghi nhận các truy vấn DNS tới tên miền giả mạo `google-authenticator[.]burleson-appliance[.]net` trả về IP được phân giải `104[.]21[.]64[.]1`, và `authenticatoor[.]org` trả về `82[.]221[.]136[.]26` mã phản hồi đều là `No error(0)`.
+  * Ghi nhận kết nối TLS Client Hello tới các tên miền giả mạo: đích `104[.]21[.]64[.]1:443` (`SNI = google-authenticator[.]burleson-appliance[.]net`, frame `2342`) và đích `82[.]221[.]136[.]26:443` (`SNI = authenticatoor[.]org`, frame `2381`).
+* **Bằng chứng:** [E02 — DNS queries tới tên miền giả mạo](../screenshots/dns-queries-fake-domains.png).
 
 ### 5.3. Giai đoạn 2 — Tải Payload nhiều giai đoạn & Lạm dụng RMM (HTTP Delivery)
 
-* **Display filter sử dụng:** `[Ví dụ: http.request && ip.dst == ...]`
+* **Display filter sử dụng:** `http.request && (ip.dst == 5.252.153.241 || ip.dst == 185.188.32.26)`
 * **Kết quả phân tích:**
-  * **Stream 60 (Frame `[...]`):** [Mô tả request tải script giai đoạn 1, phản hồi `200 OK`, nội dung VBScript và lệnh PowerShell ẩn gọi tải tiếp `29842.ps1`.]
-  * **Stream 61 (Frame `[...]`):** [Mô tả chuỗi tải `29842.ps1`, các thành phần TeamViewer, `pas.ps1`, và các thông điệp trạng thái như `startup shortcut created` / `RunRH`.]
-  * **Hoạt động RMM (Frame `[...]`):** [Mô tả traffic sử dụng User-Agent `DynGate` tới hạ tầng TeamViewer và ý nghĩa trong bối cảnh sự cố.]
-* **Bằng chứng:** Xem [E03 — Follow HTTP Stream 60 (VBScript dropper)](../screenshots/http-stream-60-vbscript-dropper.png) và [E04 — HTTP delivery và C2 beaconing](../screenshots/http-payload-delivery-and-c2-beaconing.png).
+  * **Stream 60 (Frame `5031`, `19:45:56 UTC`):** Máy nạn nhân gửi `GET /api/file/get-file/264872` tới `5[.]252[.]153[.]241:80` (User-Agent `Mozilla/4.0 (compatible; MSIE 7.0; ...)`), nhận phản hồi `200 OK` (frame `5033`, `417` bytes) chứa đoạn `<script language="VBScript">`. Đoạn script này gọi `cmd /c start /min powershell -NoProfile -WindowStyle Hidden` để tải và thực thi tiếp `29842.ps1` qua `iex`.
+  * **Stream 61 (Frame `5063`–`13677`, `19:45:58`–`19:47:05 UTC`):** PowerShell gửi `GET /api/file/get-file/29842.ps1` và nhận phản hồi `200 OK` (`1 512` bytes, frame `5071`) chứa mã PowerShell bị làm rối bằng Base64. Sau các lượt beacon nhận được phản hồi `200 OK` ở frame `8000`, client tải tiếp các thành phần của TeamViewer (`TeamViewer`, `Teamviewer_Resource_fr`, `TV`) và script `pas.ps1` (frame `8002`–`13671`), rồi gửi báo cáo trạng thái `startup shortcut created; status = success` về C2 tại frame `13677` (cùng các báo cáo `script: RunRH, status: OK, message: PS process started` ở các stream sau như frame `19292`, stream `162`).
+  * **Hoạt động RMM (Frame `15982`, Stream `163`, `19:55:07 UTC`):** Máy nạn nhân phát sinh lưu lượng HTTP tới `master16[.]teamviewer[.]com` (`185[.]188[.]32[.]26:80`) với User-Agent `Mozilla/4.0 (compatible; MSIE 6.0; DynGate)` (kèm các truy vấn DNS `ping3[.]dyngate[.]com`), xác nhận công cụ điều khiển từ xa TeamViewer đã chạy và kết nối ra ngoài hạ tầng TeamViewer.
+* **Bằng chứng:** [E03 — Follow HTTP Stream 60 (VBScript dropper)](../screenshots/http-stream-60-vbscript-dropper.png) và [E04 — HTTP delivery và C2 beaconing](../screenshots/http-payload-delivery-and-c2-beaconing.png).
 
 ### 5.4. Giai đoạn 3 — Kết nối Command & Control (C2)
 
-* **Display filter sử dụng:** `[Ví dụ: ip.addr == ... || tls.handshake.type == 1]`
+* **Display filter sử dụng:** `(ip.addr == 10.1.17.215 and tls.handshake.type == 1) or (http.request && ip.dst == 5.252.153.241)`
 * **Kết quả phân tích:**
-  * **Kênh HTTP C2 (`5[.]252[.]153[.]241:80`):** [Mô tả chu kỳ beacon `GET /1517096937`, tần suất lặp lại (~5 giây/lần), mã phản hồi và các tham số `?k=...` quan sát được.]
-  * **Kênh TLS C2 #1 (`45[.]125[.]66[.]32:2917`):** [Mô tả port phi chuẩn, không qua DNS, SNI là IP trần, chứng chỉ Self-signed, tổng dung lượng trao đổi.]
-  * **Kênh TLS C2 #2 (`45[.]125[.]66[.]252:443`):** [Mô tả kết nối trực tiếp IP không qua DNS, không có SNI tên miền, chứng chỉ Self-signed, hành vi trao đổi Application Data định kỳ.]
+  * **Kênh HTTP C2 (`5[.]252[.]153[.]241:80`):** Chu kỳ beacon `GET /1517096937` được gửi với tần suất lặp lại (~5 giây/lần), nhận mã phản hồi `404 Not Found` khi chưa có lệnh, và mã phản hồi `200 OK` tại frame `8000` để kích hoạt TeamViewer; các tham số `?k=script:%20RunRH,%20status:%20OK,%20message:%20PS%20process%20started` quan sát được tại frame `19292` (stream `162`) vẫn trả về `404 Not Found` (frame `19294`).
+  * **Kênh TLS C2 #1 (`45[.]125[.]66[.]32:2917`):** Kết nối với port phi chuẩn (`2917`), không qua DNS, SNI là IP trần, chứng chỉ Self-signed, tổng dung lượng trao đổi (`10MB`).
+  * **Kênh TLS C2 #2 (`45[.]125[.]66[.]252:443`):** Kết nối trực tiếp IP không qua DNS, không có SNI tên miền, chứng chỉ Self-signed, hành vi trao đổi Application Data định kỳ (~5 giây/lần).
 * **Bằng chứng:** Xem [E05 — C2 TLS trên port 2917](../screenshots/c2-tls-sni-45-125-66-32-port-2917.png) và [E06 — C2 TLS tới 45.125.66.252](../screenshots/c2-tls-handshake-45-125-66-252.png).
 
 ---
